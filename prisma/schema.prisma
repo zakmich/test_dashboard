@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  role          String    @default("VIEWER") // ADMIN, QA_LEAD, TESTER, VIEWER
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  testCases     TestCase[]
+}
+
+model TestCase {
+  id            String    @id @default(uuid())
+  title         String
+  steps         String    // JSON string for steps
+  expectedResult String
+  priority      String    // HIGH, MEDIUM, LOW
+  
+  createdBy     User      @relation(fields: [userId], references: [id])
+  userId        String
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  executions    TestExecution[]
+}
+
+model TestRun {
+  id            String    @id @default(uuid())
+  title         String
+  status        String    // ACTIVE, COMPLETED, ARCHIVED
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  executions    TestExecution[]
+}
+
+model TestExecution {
+  id            String    @id @default(uuid())
+  status        String    // PENDING, PASS, FAIL, BLOCKED
+  notes         String?
+  
+  testRun       TestRun   @relation(fields: [runId], references: [id])
+  runId         String
+  
+  testCase      TestCase  @relation(fields: [caseId], references: [id])
+  caseId        String
+
+  history       ExecutionHistory[]
+  
+  updatedAt     DateTime  @updatedAt
+}
+
+model ExecutionHistory {
+  id            String    @id @default(uuid())
+  executionId   String
+  status        String
+  changedAt     DateTime  @default(now())
+  
+  execution     TestExecution @relation(fields: [executionId], references: [id])
+}
+
+model WikiPage {
+  id            String    @id @default(uuid())
+  title         String
+  content       String
+  lastUpdated   DateTime  @updatedAt
+}
+
+model BugReport {
+  id            String    @id @default(uuid())
+  title         String
+  description   String
+  severity      String
+  status        String
+  sourceMediaUrl String?
+  createdAt     DateTime  @default(now())
+}
